@@ -25,8 +25,8 @@ try {
     await cdp("Target.activateTarget", { targetId: targetInfo.targetId });
     await dormir(+process.env.ESPERA || 35000);
     const e = await js(painel, `chrome.tabs.query({}).then(async a=>{const t=a.find(x=>x.active&&!x.url.startsWith("chrome"));return t?{url:t.url,...await chrome.tabs.sendMessage(t.id,{t:"estado"},{frameId:0}).catch(e=>({erro:String(e)}))}:null})`);
-    const estilo = await js(p, `(()=>{const e=document.querySelector('img[data-peneira=cobrir]');return e?getComputedStyle(e).backgroundImage.slice(0,15):"-"})()`).catch(() => "?");
-    console.log(nome.padEnd(10), JSON.stringify(e), "estilo:", estilo);
+    const sumiu = await js(p, `[...document.querySelectorAll('[data-peneira=sumir]')].every(e=>getComputedStyle(e).display==="none")`).catch(() => "?");
+    console.log(nome.padEnd(10), JSON.stringify(e), "sumiram mesmo:", sumiu);
     writeFileSync(join(saida, nome + ".png"), Buffer.from((await cdp("Page.captureScreenshot", { format: "png" }, p)).data, "base64"));
     await cdp("Target.closeTarget", { targetId: targetInfo.targetId });
   }

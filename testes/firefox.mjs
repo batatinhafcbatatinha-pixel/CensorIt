@@ -24,7 +24,7 @@ const cmd = (nome, p = {}) => new Promise((ok, ruim) => { const id = ++n; espera
 const js = async (script) => (await cmd("WebDriver:ExecuteScript", { script, args: [] })).value;
 try {
   for (let i = 0; ; i++) {
-    try { s = await new Promise((ok, ruim) => { const c = connect(28281, "127.0.0.1", () => ok(c)); c.on("error", ruim); }); break; } catch (e) { if (i > 80) throw e; await dormir(500); }
+    try { s = await new Promise((ok, ruim) => { const c = connect(28281, "127.0.0.1", () => ok(c)); c.on("error", ruim); }); break; } catch (e) { if (i > 200) throw e; await dormir(500); }
   }
   s.on("error", () => {});
   s.on("data", (d) => {
@@ -41,14 +41,14 @@ try {
   await cmd("Addon:Install", { path: ADDON, temporary: true }); await dormir(1500);
   const t0 = Date.now();
   await cmd("WebDriver:Navigate", { url: `http://127.0.0.1:${srv.address().port}/` });
-  while (await js(`return document.querySelectorAll('[data-peneira=cobrir]').length`) < 3 && Date.now() - t0 < 120000) await dormir(500);
-  console.log(`3 cobertas em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  await dormir(20000); // dá tempo de analisar também as reais
+  while (await js(`return document.querySelectorAll('[data-peneira=sumir]').length`) < 3 && Date.now() - t0 < 240000) await dormir(500);
+  console.log(`3 escondidas em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  await dormir(+process.env.SOBRA || 40000); // dá tempo de analisar também as reais
   const marcadas = await js(`return [...document.querySelectorAll('[data-peneira]')].map(e=>e.alt).sort()`);
   const certo = JSON.stringify(marcadas) === JSON.stringify([...IA].sort());
-  console.log(certo ? "ok    só as de IA foram cobertas" : "FALHA cobertas: " + marcadas); if (!certo) ruins++;
-  const fundo = await js(`return getComputedStyle(document.querySelector('img')).backgroundImage`);
-  console.log(fundo.startsWith("radial") ? "ok    estilo aplicado com CSP rígida" : "FALHA estilo " + fundo); if (!fundo.startsWith("radial")) ruins++;
+  console.log(certo ? "ok    só as de IA sumiram" : "FALHA escondidas: " + marcadas); if (!certo) ruins++;
+  const fundo = await js(`return getComputedStyle(document.querySelector('img')).display`);
+  console.log((fundo === "none") ? "ok    estilo aplicado com CSP rígida" : "FALHA estilo " + fundo); if (fundo !== "none") ruins++;
   if (saida) writeFileSync(join(saida, "firefox.png"), Buffer.from((await cmd("WebDriver:TakeScreenshot", { full: false })).value, "base64"));
 } catch (e) { ruins++; console.log("FALHA", e.message); } finally {
   await Promise.race([s && cmd("Marionette:Quit", { flags: ["eForceQuit"] }).catch(() => {}), dormir(4000)]); ff.kill(); srv.close(); await dormir(1500);

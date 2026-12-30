@@ -1,5 +1,5 @@
 // Gera dist/chrome e dist/firefox, mais os .zip. uso: node ferramentas/empacotar.mjs
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 const raiz = resolve(import.meta.dirname, ".."), dist = join(raiz, "dist");
@@ -17,7 +17,8 @@ for (const [nome, manifesto] of [["chrome", base], ["firefox", firefox(base)]]) 
   const p = join(dist, nome), zip = join(dist, `peneira-${nome}-${base.version}.zip`);
   cpSync(join(raiz, "ext"), p, { recursive: true });
   writeFileSync(join(p, "manifest.json"), JSON.stringify(manifesto, null, 2));
-  if (process.platform === "win32") execFileSync(join(process.env.SystemRoot, "System32/tar.exe"), ["-a", "-c", "-f", zip, "-C", p, "."]);
+  // Os nomes um a um: com "." viram "./manifest.json", e o Firefox recusa o pacote.
+  if (process.platform === "win32") execFileSync(join(process.env.SystemRoot, "System32/tar.exe"), ["-a", "-c", "-f", zip, "-C", p, ...readdirSync(p)]);
   else execFileSync("zip", ["-qr", zip, "."], { cwd: p });
   console.log(zip);
 }
