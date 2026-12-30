@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Peneira</title>
+<link rel="stylesheet" href="painel.css">
+<header>
+  <canvas id="furos" width="640" height="144" aria-hidden="true"></canvas>
+</header>
+<main>
+  <dl>
+    <div><dd id="pagina">0</dd><dt>escondidas nesta página</dt></div>
+    <div><dd id="total">0</dd><dt>desde que você instalou</dt></div>
+  </dl>
+  <p id="aviso" aria-live="polite"></p>
+  <button id="permitir" class="cheio" hidden>Permitir que a Peneira veja as páginas</button>
+  <button id="ligado" class="cheio" aria-pressed="true"></button>
+  <label class="linha" id="linhaSite"><span>Ligada em <b id="site"></b></span><input type="checkbox" role="switch" id="noSite"></label>
+  <fieldset>
+    <legend>Rigor</legend>
+    <div class="opcoes" id="nivel">
+      <label><input type="radio" name="nivel" value="cauteloso"><span>Cauteloso</span></label>
+      <label><input type="radio" name="nivel" value="equilibrado"><span>Equilibrado</span></label>
+      <label><input type="radio" name="nivel" value="maximo"><span>Máximo</span></label>
+    </div>
+    <p id="explica"></p>
+  </fieldset>
+  <fieldset>
+    <legend>Imagem de IA</legend>
+    <div class="opcoes" id="modo">
+      <label><input type="radio" name="modo" value="sumir"><span>Tirar da página</span></label>
+      <label><input type="radio" name="modo" value="cobrir"><span>Cobrir</span></label>
+    </div>
+  </fieldset>
+  <label class="linha"><span>Borrar até analisar</span><input type="checkbox" role="switch" id="borrar"></label>
+</main>
+<script src="regras.js"></script>
+<script src="painel.js"></script>
+</html>

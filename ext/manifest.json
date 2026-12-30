@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Peneira: esconde imagens de IA",
+  "short_name": "Peneira",
+  "version": "1.0.0",
+  "description": "Reconhece imagens feitas por IA e esconde. O modelo roda no seu computador: nenhuma imagem é enviada para fora.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "unlimitedStorage", "offscreen", "contextMenus"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "fundo.js", "type": "module" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["regras.js", "pagina.js"],
+      "run_at": "document_end",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "action": { "default_popup": "painel.html", "default_title": "Peneira" },
+  "icons": { "16": "icones/16.png", "32": "icones/32.png", "48": "icones/48.png", "128": "icones/128.png" },
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
+  "cross_origin_embedder_policy": { "value": "require-corp" },
+  "cross_origin_opener_policy": { "value": "same-origin" }
+}
