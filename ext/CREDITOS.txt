@@ -20,6 +20,23 @@ Licenca: https://creativecommons.org/licenses/by-nc/4.0/
 Os pesos que juntam as notas das duas redes vem do projeto AI Watermark, do mesmo autor:
   https://github.com/s-gehring/ai-watermark-addon
 
+ext/modelo/triagem.onnx  (sem alteracao)
+  "NotSoSafety Vision nano", por NotSoCompany. Apache License 2.0.
+  https://huggingface.co/NotSoCompany/notsosafety-vision-nano  revisao cfc4eb910b10a64d5b963b63c8616173600a7c6c
+  sha256 917a41127e37648d1ba1caeb6c6b1559df70929adcaab13ae317692c4355cae2
+
+ext/modelo/corpo.onnx  (alterada: convertida para int8 dinamico, ver ferramentas/corpo.py)
+  "NotSoSafety Vision small", por NotSoCompany. Apache License 2.0. Base: SigLIP 2 (Google).
+  https://huggingface.co/NotSoCompany/notsosafety-vision-small  revisao 464bc137a3a4dabc3231fb7af5e83a81840436df
+  original: sha256 ab676b3b8f6ff547a7ed5de522142cfca653778d6694cf5fa02a0d5686b5ad66
+
+ext/modelo/roupa.onnx  (alterada: convertida para int8 dinamico e somada a comparacao com frases prontas, ver ferramentas/corpo.py)
+  "SigLIP 2 base patch16 224", por Google. Apache License 2.0. Convertida para ONNX por onnx-community.
+  https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX  revisao dedd1e35000301332db9d8d769b3c0f9d5af72ad
+  original: sha256 c0573e3f4140c3a7c4e9cc5912bd6b26a033b46a6a8e8af26cbea262b163bcad (vision_model.onnx)
+
+Texto da Apache License 2.0: ext/LICENCA-APACHE-2.0.txt
+
 ext/vendor  ONNX Runtime Web 1.31.1, Copyright (c) Microsoft Corporation, licenca MIT.
   https://github.com/microsoft/onnxruntime
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated

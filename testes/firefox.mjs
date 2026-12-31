@@ -7,7 +7,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 const [pasta, saida] = process.argv.slice(2);
-const ADDON = resolve(import.meta.dirname, "../dist", readdirSync(resolve(import.meta.dirname, "../dist")).find((f) => /^peneira-firefox.*zip$/.test(f)));
+const ADDON = process.env.PACOTE || resolve(import.meta.dirname, "../dist", readdirSync(resolve(import.meta.dirname, "../dist")).find((f) => /^censored-firefox.*zip$/.test(f)));
 const fotos = readdirSync(pasta), IA = fotos.filter((f) => f.startsWith("ia")).slice(0, 3), REAL = fotos.filter((f) => f.startsWith("real")).slice(0, 3);
 const srv = createServer((q, r) => {
   if (q.url.startsWith("/i/")) { r.setHeader("content-type", "image/jpeg"); return r.end(readFileSync(join(pasta, q.url.slice(3)))); }
@@ -41,7 +41,7 @@ try {
   await cmd("Addon:Install", { path: ADDON, temporary: true }); await dormir(1500);
   const t0 = Date.now();
   await cmd("WebDriver:Navigate", { url: `http://127.0.0.1:${srv.address().port}/` });
-  while (await js(`return document.querySelectorAll('[data-peneira=sumir]').length`) < 3 && Date.now() - t0 < 240000) await dormir(500);
+  while (await js(`return document.querySelectorAll('[data-peneira=sumir]').length`) < 3 && Date.now() - t0 < (+process.env.LIMITE || 240000)) await dormir(500);
   console.log(`3 escondidas em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await dormir(+process.env.SOBRA || 40000); // dá tempo de analisar também as reais
   const marcadas = await js(`return [...document.querySelectorAll('[data-peneira]')].map(e=>e.alt).sort()`);

@@ -1,5 +1,5 @@
 // Preparo das imagens igual ao do treino de cada rede (mesma conta do Pillow).
-export const LADO = 384, CURTO = 440, LADO_REFORCO = 256;
+export const LADO = 384, CURTO = 440, LADO_REFORCO = 256, LADO_CORPO = 256, LADO_ROUPA = 224;
 const MEDIA = [0.485, 0.456, 0.406], DESVIO = [0.229, 0.224, 0.225];
 
 const triangulo = (x) => Math.max(0, 1 - Math.abs(x));
@@ -21,7 +21,7 @@ function pesos(origem, destino, inicio, n, nucleo, alcance) {
   return saida;
 }
 
-function reduzir(rgba, w, px, py, lado) {
+function reduzir(rgba, w, px, py, lado, media = MEDIA, desvio = DESVIO) {
   const y0 = py[0].a, y1 = py[lado - 1].a + py[lado - 1].w.length;
   const meio = new Float32Array((y1 - y0) * lado * 3);
   for (let y = y0; y < y1; y++) for (let x = 0; x < lado; x++) {
@@ -38,8 +38,32 @@ function reduzir(rgba, w, px, py, lado) {
       let v = 0;
       for (let i = 0; i < p.length; i++) v += meio[((a - y0 + i) * lado + x) * 3 + c] * p[i];
       v = Math.min(255, Math.max(0, v)); // o cúbico passa um pouco dos limites
-      s[c * area + y * lado + x] = (v / 255 - MEDIA[c]) / DESVIO[c];
+      s[c * area + y * lado + x] = (v / 255 - media[c]) / desvio[c];
     }
+  }
+  return s;
+}
+
+// Rede de roupa: a imagem inteira espremida em 224 por 224, de -1 a 1.
+export function prepararRoupa(rgba, w, h) {
+  const n = LADO_ROUPA, meio = [0.5, 0.5, 0.5];
+  return reduzir(rgba, w, pesos(w, n, 0, n, cubico, 2), pesos(h, n, 0, n, cubico, 2), n, meio, meio);
+}
+// Triagem e rede do corpo: a imagem inteira em 256 por 256, com faixas cinza no que sobrar. Vai de -1 a 1.
+export function prepararCorpo(rgba, w, h) {
+  const n = LADO_CORPO, k = n / Math.max(w, h), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+  const px = pesos(w, W, 0, W, cubico, 2), py = pesos(h, H, 0, H, cubico, 2);
+  const x0 = (n - W) >> 1, y0 = (n - H) >> 1, area = n * n, s = new Float32Array(3 * area).fill(128 / 127.5 - 1);
+  const meio = new Float32Array(h * W * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) {
+    const { a, w: p } = px[x]; let r = 0, g = 0, b = 0, q = (y * w + a) * 4;
+    for (let i = 0; i < p.length; i++, q += 4) { r += rgba[q] * p[i]; g += rgba[q + 1] * p[i]; b += rgba[q + 2] * p[i]; }
+    const o = (y * W + x) * 3; meio[o] = r; meio[o + 1] = g; meio[o + 2] = b;
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) {
+    const { a, w: p } = py[y]; let v = 0;
+    for (let i = 0; i < p.length; i++) v += meio[((a + i) * W + x) * 3 + c] * p[i];
+    s[c * area + (y + y0) * n + x + x0] = Math.min(255, Math.max(0, v)) / 127.5 - 1;
   }
   return s;
 }

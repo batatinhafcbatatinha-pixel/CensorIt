@@ -34,14 +34,15 @@ try {
   const { ext } = globalThis.peneira;
   const painel = await abrirAba(`chrome-extension://${ext}/painel.html`);
   const ajustar = (o) => js(painel, `chrome.storage.local.get("ajustes").then(g=>chrome.storage.local.set({ajustes:{...g.ajustes,...${JSON.stringify(o)}}}))`);
-  await dormir(500);
-  confere((await js(painel, `chrome.storage.local.get("ajustes")`)).ajustes.modo === "sumir", "padrão de fábrica: tirar da página");
+  await ate(painel, `!!document.querySelector("input[name=modo]:checked")`, 20000, "abrir o painel");
+  confere(await js(painel, `document.querySelector("input[name=modo]:checked").value`) === "sumir", "padrão de fábrica: tirar da página");
   await ajustar({ modo: "cobrir" });
   const t0 = Date.now();
   const p = await abrirAba(URLP);
   await cdp("Target.activateTarget", { targetId: (await cdp("Target.getTargetInfo", {}, p)).targetInfo.targetId });
   const guardados = () => js(painel, `chrome.storage.local.get("memoria").then(g=>(g.memoria||[]).map(x=>x[1]))`);
-  let g; while ((g = await guardados()).length < 11) {
+  let g, antes = 0; while ((g = await guardados()).length < 11) {
+    if (process.env.TEMPOS && g.length !== antes) { antes = g.length; console.log(`     ${antes} gravadas aos ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
     if (Date.now() - t0 > (+process.env.LIMITE || 100000)) {
       await foto(p, "travou.png");
       throw new Error(`só analisou ${g.length}: ${JSON.stringify(g)} ` + await js(p, `JSON.stringify([...document.images].map(i=>[i.alt||i.id,i.complete,i.naturalWidth,i.getBoundingClientRect().top|0,i.dataset.peneira]))+document.hidden`)
@@ -55,9 +56,9 @@ try {
   for (const f of IA.slice(0, 3)) confere(await est(`img[alt="${f}"]`) === "cobrir", "IA coberta: " + f);
   for (const f of REAL.slice(0, 3)) confere(await est(`img[alt="${f}"]`) === null, "real à mostra: " + f);
   confere(await est("#bg") === "cobrir", "imagem de fundo CSS");
-  confere(await js(p, `getComputedStyle(document.querySelector("#bg")).backgroundImage.startsWith("radial")`), "estilo aplicado com CSP rígida");
+  confere(await js(p, `getComputedStyle(document.querySelector("#bg")).backgroundImage.startsWith("linear")`), "estilo aplicado com CSP rígida");
   confere(await js(p, `document.querySelector("x-aberto").img.dataset.peneira==="cobrir"`), "shadow DOM aberto");
-  confere(await js(p, `document.querySelector("x-fechado").img.dataset.peneira==="cobrir"&&getComputedStyle(document.querySelector("x-fechado").img).backgroundImage.startsWith("radial")`), "shadow DOM fechado");
+  confere(await js(p, `document.querySelector("x-fechado").img.dataset.peneira==="cobrir"&&getComputedStyle(document.querySelector("x-fechado").img).backgroundImage.startsWith("linear")`), "shadow DOM fechado");
   confere(await est("#longe") === null, "não gasta tempo com imagem longe da tela");
   await foto(p, "pagina.png");
   const total = () => js(painel, `chrome.runtime.sendMessage({t:"total"})`);

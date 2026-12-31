@@ -1,23 +1,23 @@
-// Acha as imagens da página, pede a análise (primeiro as que estão na tela) e esconde as de IA.
+// Acha as imagens da página, pede a análise (primeiro as que estão na tela) e esconde as que os filtros pegam.
 (() => {
   if (globalThis.__peneira) return;
   globalThis.__peneira = true;
-  const { PADRAO, decidir, maior, POSTAGEM } = globalThis.PeneiraRegras;
+  const { PADRAO, decidir, precisa, maior, POSTAGEM } = globalThis.PeneiraRegras;
   const MENOR = 90, AO_MESMO_TEMPO = 2, ATR = "data-peneira";
   const dados = new Map();   // elemento -> { url, texto, r, visivel, estado }
   const raizes = new Set();
   let aj = { ...PADRAO }, andando = 0, ultimaConta = -1;
 
   // Só CSS, sem imagem: a política de segurança de alguns sites barraria uma imagem embutida.
-  const FUROS = "radial-gradient(circle,rgba(128,128,128,.6) 2.4px,rgba(128,128,128,.16) 3px)";
+  const TARJAS = "linear-gradient(#1d1d1b 0 82%,#4a4a45 82% 100%)";
   const CSS = `
-    img[${ATR}="cobrir"],video[${ATR}="cobrir"]{object-position:-99999px -99999px!important;background:${FUROS} 0 0/14px 14px!important}
-    [${ATR}="cobrir"]:not(img,video){background-image:${FUROS}!important;background-size:14px 14px!important;background-repeat:repeat!important}
+    img[${ATR}="cobrir"],video[${ATR}="cobrir"]{object-position:-99999px -99999px!important;background:${TARJAS} 0 0/100% 34px!important}
+    [${ATR}="cobrir"]:not(img,video){background-image:${TARJAS}!important;background-size:100% 34px!important;background-position:0 0!important;background-repeat:repeat!important}
     [${ATR}="sumir"]{display:none!important}
     [${ATR}="espera"]{filter:blur(22px)!important}`;
 
   const site = location.hostname || (() => { try { return new URL(document.referrer).hostname; } catch { return ""; } })();
-  const ativo = () => aj.ligado && !aj.sitesFora.includes(site);
+  const ativo = () => aj.ligado && precisa(aj).length > 0 && !aj.sitesFora.includes(site);
 
   // ---- achar imagens ----
   const doFundo = (el) => /url\(["']?((?:https?:|data:image|blob:|\/)[^"')]+)["']?\)/.exec(el.style.backgroundImage)?.[1];
@@ -100,19 +100,24 @@
     for (const [, alvo, d] of lista) {
       if (andando >= AO_MESMO_TEMPO) return;
       d.estado = "andando"; andando++;
-      pedir(alvo, d).then((r) => { d.r = r; }, (e) => { d.r = { erro: String(e) }; }).finally(() => {
-        andando--; d.estado = "pronto";
+      const quer = precisa(aj);
+      pedir(alvo, d, quer).then((r) => { d.r = r; }, (e) => { d.r = { erro: String(e) }; }).finally(() => {
+        andando--; d.quer = quer; d.estado = "pronto"; faltou(d);
         if (dados.get(alvo) === d) aplicar(alvo, d);
         andar();
       });
     }
   }
-  async function pedir(el, d) {
+  // Ligar um filtro pode pedir uma rede que ainda não passou por esta imagem.
+  function faltou(d) {
+    if (d.estado === "pronto" && !d.r?.manual && !d.r?.erro && precisa(aj).some((q) => !d.quer?.includes(q))) d.estado = "novo";
+  }
+  async function pedir(el, d, quer) {
     const local = /^(blob|data):/.test(d.url);
-    let r = local ? null : await chrome.runtime.sendMessage({ t: "ver", url: d.url, maior: grande(el, d.url) });
+    let r = local ? null : await chrome.runtime.sendMessage({ t: "ver", quer, url: d.url, maior: grande(el, d.url) });
     // Alguns sites só entregam a imagem para a própria página: nesse caso ela é lida daqui.
     if (!r || r.erro) {
-      try { r = await chrome.runtime.sendMessage({ t: "ver", url: d.url, base64: await lerAqui(d.url) }); } catch (e) { r ??= { erro: String(e) }; }
+      try { r = await chrome.runtime.sendMessage({ t: "ver", quer, url: d.url, base64: await lerAqui(d.url) }); } catch (e) { r ??= { erro: String(e) }; }
     }
     return r;
   }
@@ -132,9 +137,9 @@
   // ---- mostrar o resultado ----
   function aplicar(el, d) {
     if (!ativo() || !d.r) return pintar(el, null);
-    d.v = decidir({ ...d.r, texto: textoDe(el), url: d.url }, aj.nivel);
-    pintar(el, d.v.ia ? aj.modo : null);
-    if (d.v.ia && !d.contada) { d.contada = true; chrome.runtime.sendMessage({ t: "escondeu", url: d.url }).catch(() => {}); }
+    d.v = decidir({ ...d.r, texto: aj.ia ? textoDe(el) : "", url: d.url }, aj);
+    pintar(el, d.v.esconder ? aj.modo : null);
+    if (d.v.esconder && !d.contada) { d.contada = true; chrome.runtime.sendMessage({ t: "escondeu", url: d.url }).catch(() => {}); }
     contar();
   }
   // Sobe até a maior moldura que só tem esta imagem e nenhum texto, para não sobrar um buraco na página.
@@ -158,7 +163,7 @@
     if (ativo()) for (const d of dados.values()) {
       if (ja.has(d.url)) continue;
       if (d.r || (d.visivel && !d.pequeno)) ja.add(d.url);
-      if (d.v?.ia) escondidas++;
+      if (d.v?.esconder) escondidas++;
       if (d.r?.erro) falhas++; else if (d.r) vistas++;
       if (d.estado !== "pronto" && d.visivel && !d.pequeno) espera++;
     }
@@ -170,7 +175,7 @@
     ultimaConta = n;
     chrome.runtime.sendMessage({ t: "conta", n }).catch(() => {});
   }
-  function refazer() { for (const [el, d] of dados) aplicar(el, d); contar(); andar(); }
+  function refazer() { for (const [el, d] of dados) { faltou(d); aplicar(el, d); } contar(); andar(); }
   function marcada(url, valor) {
     for (const [el, d] of dados) if (d.url === url) { d.r = { manual: valor }; d.estado = "pronto"; aplicar(el, d); }
   }
@@ -214,7 +219,7 @@
     if (!caixa?.isConnected) criarBotao();
     const d = dados.get(el), q = el.getBoundingClientRect();
     botao.textContent = "Mostrar";
-    botao.title = `Escondida pela Peneira (${d?.v?.motivo || "modelo"})`;
+    botao.title = `Escondida pelo Censored (${d?.v?.motivo || "modelo"})`;
     caixa.style.left = Math.max(4, q.left + 8) + "px"; caixa.style.top = Math.max(4, q.top + 8) + "px"; caixa.style.display = "block";
   }, { passive: true });
   addEventListener("scroll", () => { if (caixa) caixa.style.display = "none"; alvoAtual = null; }, { passive: true, capture: true });

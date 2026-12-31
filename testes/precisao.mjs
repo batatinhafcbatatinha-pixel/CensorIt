@@ -15,7 +15,7 @@ const { abrirAba, js, dormir, fechar } = await abrirChrome();
 try {
   const p = await abrirAba(`chrome-extension://${globalThis.peneira.ext}/painel.html`); await dormir(800);
   for (const f of Object.keys(meta).sort().filter((f) => !r[f]).slice(0, +max)) {
-    r[f] = JSON.parse(await js(p, `import(chrome.runtime.getURL("motor.js")).then(async m=>{const t=performance.now();const r=await m.analisar({url:"http://127.0.0.1:${srv.address().port}/${f}"});return JSON.stringify({...r,ms:Math.round(performance.now()-t)})})`));
+    r[f] = JSON.parse(await js(p, `import(chrome.runtime.getURL("motor.js")).then(async m=>{const t=performance.now();const r=await m.analisar({url:"http://127.0.0.1:${srv.address().port}/${f}",quer:["ia"]});return JSON.stringify({...r,ms:Math.round(performance.now()-t)})})`));
     writeFileSync(saida, JSON.stringify(r));
   }
 } catch (e) { console.log("ERRO", e.message); } finally { await fechar(); srv.close(); }

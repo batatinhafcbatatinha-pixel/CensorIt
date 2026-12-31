@@ -10,7 +10,8 @@ globalThis.PeneiraRegras = (() => {
   // abaixo de DESCARTE é foto real, acima de CERTEZA (nota 0,98) é IA.
   const DESCARTE = -4, CERTEZA = 6.7;
   const precisaReforco = (a) => a > DESCARTE && a < CERTEZA;
-  const PADRAO = { ligado: true, nivel: "equilibrado", modo: "sumir", borrar: false, sitesFora: [] };
+  const PADRAO = { ligado: true, ia: true, nudez: false, nudezM: false, nudezH: false, intima: false, intimaM: false, intimaH: false,
+    violencia: false, nivel: "equilibrado", modo: "sumir", borrar: false, sitesFora: [] };
   // Quando o texto da imagem já fala em IA, basta uma suspeita fraca do modelo.
   const COM_TEXTO = 0.4;
 
@@ -48,17 +49,58 @@ globalThis.PeneiraRegras = (() => {
     return (op.find((o) => o.w >= 800) || op.at(-1))?.u || null;
   }
 
-  function decidir({ a, b, meta, manual, texto, url }, nivel) {
-    if (manual === "real") return { ia: false, motivo: "você marcou" };
-    if (manual === "ia") return { ia: true, motivo: "você marcou" };
-    if (meta) return { ia: true, motivo: meta };
-    if (url && ORIGEM.test(url)) return { ia: true, motivo: "veio de um gerador" };
-    if (typeof a !== "number") return { ia: false, motivo: "sem análise" };
-    const corte = NIVEIS[nivel] ?? NIVEIS.equilibrado, n = nota(a, b);
-    if (n >= corte) return { ia: true, motivo: `modelo, ${Math.floor(n * 100)}%` };
-    if (texto && TEXTO.test(texto) && n >= Math.min(corte, COM_TEXTO)) return { ia: true, motivo: "texto e modelo" };
-    return { ia: false, motivo: "modelo" };
+  // ---- nudez, roupa íntima e violência ----
+  // Quais análises os filtros ligados pedem.
+  const precisa = (aj) => [aj.ia && "ia", (aj.nudez || aj.nudezM || aj.nudezH) && "corpo", aj.violencia && "violencia", (aj.intima || aj.intimaM || aj.intimaH) && "roupa"].filter(Boolean);
+  // Posição de cada nota na saída da rede do corpo (NotSoSafety small).
+  const I = { genH: 0, genM: 1, anus: 2, seios: 3, sexo: 4, bunda: 8, peito: 12, coberto: 13, artistico: 25, sangue: 14, autolesao: 15, agressao: 16, foto: 20, arma: 17 };
+  // Notas da triagem: [nudez, sangue, sensual, foto]. Abaixo disto a rede grande nem roda.
+  // Briga sem sangue a triagem não vê, por isso o filtro de violência não passa por ela.
+  const passaTriagem = (t, para) => para === "roupa" ? t[2] >= 0.1 || t[0] >= 0.3 : t[0] >= 0.1;
+  const quem = (m, h) => ({ m: m >= h - 0.2, h: h >= m - 0.2 }); // notas parecidas: na dúvida, vale para os dois
+  function verNudez(c) {
+    if (!c?.length) return null;
+    const v = (k) => c[I[k]], corte = v("foto") >= 0.5 ? 0.5 : 0.9; // em desenho a rede se empolga mais
+    const seios = v("peito") >= 0.8 && v("seios") < 0.92 ? 0 : v("seios"); // peito de homem não é nudez
+    const nua = Math.max(v("genH"), v("genM"), v("anus"), v("sexo")) >= corte || seios >= Math.max(corte, 0.6)
+      || v("bunda") >= 0.9 || (v("bunda") >= 0.5 && v("artistico") >= 0.9 && v("coberto") < 0.9);
+    return nua ? quem(Math.max(v("genM"), v("seios")), Math.max(v("genH"), v("peito"))) : null;
+  }
+  const verViolencia = (c) => !!c?.length && (c[I.sangue] >= 0.5 || c[I.autolesao] >= 0.5 || c[I.agressao] >= 0.7 || c[I.arma] >= 0.4);
+  // Rede de roupa: quanto a imagem parece com cada grupo de frases (ferramentas/frases.json), e no fim a nota "sensual" da
+  // triagem. Biquíni e sunga ficam de fora, por isso a conta é sempre roupa íntima contra roupa de banho.
+  function verIntima(r) {
+    if (!r?.length) return null;
+    const [nua, nu, intM, intH, , , biquini, sunga, mulher, homem, outro, sensual] = r;
+    const fem = Math.max(nua, intM, biquini, mulher), mas = Math.max(nu, intH, sunga, homem);
+    const m = fem > mas && ((sensual >= 0.65 && intM - biquini >= 0.4 && (intM - outro >= -0.5 || intM - biquini >= 1))
+      || (sensual >= 0.15 && intM - biquini >= 1.7 && intM - outro >= 1));
+    const h = mas > fem && intH >= 10 && intH - sunga >= 0.15;
+    return m || h ? { m, h } : null;
+  }
+  function corpo(r, aj) {
+    const n = (aj.nudez || aj.nudezM || aj.nudezH) && verNudez(r.c);
+    if (n && (aj.nudez || (aj.nudezM && n.m) || (aj.nudezH && n.h))) return "nudez";
+    const i = (aj.intima || aj.intimaM || aj.intimaH) && verIntima(r.r);
+    if (i && (aj.intima || (aj.intimaM && i.m) || (aj.intimaH && i.h))) return "roupa íntima";
+    return aj.violencia && verViolencia(r.c) ? "violência" : null;
   }
 
-  return { NIVEIS, PADRAO, TEXTO, ORIGEM, nota, precisaReforco, POSTAGEM, maior, decidir };
+  function decidir({ a, b, c, r, meta, manual, texto, url }, aj) {
+    if (manual === "real") return { esconder: false, motivo: "você marcou" };
+    if (manual === "ia") return { esconder: true, motivo: "você marcou" };
+    const motivo = corpo({ c, r }, aj);
+    if (motivo) return { esconder: true, motivo };
+    if (!aj.ia) return { esconder: false, motivo: "filtros" };
+    const { nivel } = aj;
+    if (meta) return { esconder: true, motivo: meta };
+    if (url && ORIGEM.test(url)) return { esconder: true, motivo: "veio de um gerador" };
+    if (typeof a !== "number") return { esconder: false, motivo: "sem análise" };
+    const corte = NIVEIS[nivel] ?? NIVEIS.equilibrado, n = nota(a, b);
+    if (n >= corte) return { esconder: true, motivo: `modelo, ${Math.floor(n * 100)}%` };
+    if (texto && TEXTO.test(texto) && n >= Math.min(corte, COM_TEXTO)) return { esconder: true, motivo: "texto e modelo" };
+    return { esconder: false, motivo: "modelo" };
+  }
+
+  return { NIVEIS, PADRAO, TEXTO, ORIGEM, nota, precisaReforco, precisa, passaTriagem, verNudez, verIntima, verViolencia, I, POSTAGEM, maior, decidir };
 })();

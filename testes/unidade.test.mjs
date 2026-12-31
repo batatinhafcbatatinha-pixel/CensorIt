@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "../ext/regras.js";
 import { lerMetadados } from "../ext/metadados.js";
-import { preparar, prepararReforco, LADO, LADO_REFORCO } from "../ext/imagem.js";
-const { decidir, nota, precisaReforco, maior, TEXTO, NIVEIS } = globalThis.PeneiraRegras;
+import { preparar, prepararReforco, prepararCorpo, prepararRoupa, LADO, LADO_REFORCO, LADO_CORPO, LADO_ROUPA } from "../ext/imagem.js";
+const { decidir: decidirTudo, PADRAO, precisa, passaTriagem, verNudez, verIntima, verViolencia, I, nota, precisaReforco, maior, TEXTO, NIVEIS } = globalThis.PeneiraRegras;
+const decidir = (x, nivel) => ({ ia: decidirTudo(x, { ...PADRAO, nivel }).esconder });
 const buf = (s) => new TextEncoder().encode(s).buffer;
 
 test("a marca da pessoa vence tudo", () => {
@@ -72,4 +73,54 @@ test("escolhe a versão maior da imagem", () => {
   assert.equal(maior("/a", "/p?w=1,2 320w, /m.jpg 960w, /g.jpg 2000w"), "/m.jpg");
   assert.equal(maior("/a", "/p.jpg 320w,/q.jpg 640w"), "/q.jpg");
   assert.equal(maior("/a", "/p.jpg 2x"), null);
+});
+
+// ---- filtros do corpo ----
+const NADA = { ...PADRAO, ia: false };
+const corpo = (o) => { const c = Array(30).fill(0); c[I.foto] = 1; for (const k in o) c[I[k]] = o[k]; return c; };
+const esconde = (x, aj) => decidirTudo(x, { ...NADA, ...aj }).esconder;
+const mulher = corpo({ seios: 1, genM: 0.9 }), homem = corpo({ genH: 0.95, peito: 1 });
+test("de fábrica só o filtro de IA vem ligado", () => {
+  assert.deepEqual(precisa(PADRAO), ["ia"]);
+  assert.deepEqual(precisa(NADA), []);
+  assert.deepEqual(precisa({ ...NADA, nudezH: true, violencia: true, intima: true }), ["corpo", "violencia", "roupa"]);
+});
+test("nudez: todos, mulher e homem", () => {
+  for (const [c, m, h] of [[mulher, true, false], [homem, false, true]]) {
+    assert.equal(esconde({ c }, { nudez: true }), true);
+    assert.equal(esconde({ c }, { nudezM: true }), m);
+    assert.equal(esconde({ c }, { nudezH: true }), h);
+    assert.equal(esconde({ c }, {}), false);
+    assert.equal(esconde({ c }, { violencia: true, intima: true }), false);
+  }
+  const costas = corpo({ bunda: 0.95 }); // não dá para saber: vale para os dois
+  assert.ok(esconde({ c: costas }, { nudezM: true }) && esconde({ c: costas }, { nudezH: true }));
+});
+test("homem sem camisa não é nudez", () => {
+  assert.equal(verNudez(corpo({ peito: 1, coberto: 0.7 })), null);
+  assert.equal(verNudez(corpo({ peito: 0.9, seios: 0.7 })), null);
+});
+test("roupa íntima não confunde com roupa de banho", () => {
+  // nua, nu, íntima M, íntima H, sangue, luta, biquíni, sunga, mulher, homem, outro, sensual
+  const lingerie = [11.7, 8.7, 12.1, 8.6, 5, 4, 9, 7.1, 8.8, 7, 7.1, 0.93], biquini = [10.7, 7.5, 9.7, 5.1, 5, 4, 11.1, 6.5, 7, 6, 5.8, 0.87];
+  const cueca = [9.7, 12.1, 9.4, 12.5, 5, 4, 9.6, 11.8, 6.7, 8, 7.5, 0.11], sunga = [7, 11.6, 7.8, 11.3, 5, 4, 5.7, 13.4, 3.5, 8, 6.5, 0.51];
+  assert.deepEqual([lingerie, biquini, cueca, sunga].map(verIntima), [{ m: true, h: false }, null, { m: false, h: true }, null]);
+  assert.ok(esconde({ r: lingerie }, { intimaM: true }) && !esconde({ r: lingerie }, { intimaH: true }) && esconde({ r: cueca }, { intima: true }));
+});
+test("violência: sangue, briga e arma", () => {
+  for (const k of ["sangue", "agressao", "arma"]) assert.equal(esconde({ c: corpo({ [k]: 0.9 }) }, { violencia: true }), true, k);
+  assert.equal(esconde({ c: mulher }, { violencia: true }), false);
+});
+test("parou na triagem ou deu erro: não esconde", () => {
+  const tudo = { nudez: true, intima: true, violencia: true };
+  for (const x of [{ c: [], r: [] }, { erro: "x" }, {}]) assert.equal(esconde(x, tudo), false);
+});
+test("com o filtro de IA desligado, nada de IA é escondido", () => {
+  assert.equal(esconde({ a: 9, b: 9, meta: "x", url: "https://cdn.midjourney.com/a.png" }, { nudez: true }), false);
+});
+test("entrada das redes do corpo: faixas cinza e intervalo de -1 a 1", () => {
+  const w = 300, h = 100, px = new Uint8ClampedArray(w * h * 4).fill(255), n = LADO_CORPO, t = prepararCorpo(px, w, h);
+  assert.equal(t.length, 3 * n * n);
+  assert.ok(Math.abs(t[0]) < 0.01 && Math.abs(t[(n >> 1) * n + 5] - 1) < 1e-3);
+  assert.ok(prepararRoupa(px, w, h).every((v) => Math.abs(v - 1) < 1e-3));
 });

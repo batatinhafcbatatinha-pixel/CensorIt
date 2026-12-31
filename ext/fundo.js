@@ -1,10 +1,8 @@
 // Recebe os pedidos das páginas, guarda os resultados e repassa ao motor.
-import "./regras.js";
-const { PADRAO } = globalThis.PeneiraRegras;
 const LIMITE = 6000;
 
 // ---- memória dos resultados (só um resumo numérico do endereço, nunca o endereço) ----
-let memoria; // Map: chave -> { a, b } notas das redes | { m: metadado } | { p: 1 }
+let memoria; // Map: chave -> { a, b } notas de IA, { m } metadado, { c } corpo, { r } roupa, { p } pequena demais
 let marcas;  // chave -> "ia" | "real"
 let contadas; // imagens que já entraram no total, para não contar a mesma duas vezes
 let total;
@@ -36,7 +34,7 @@ async function motor(pedido) {
     try {
       if (!(await chrome.offscreen.hasDocument())) {
         abrindo ??= chrome.offscreen.createDocument({
-          url: "oculto.html", reasons: ["WORKERS"], justification: "Rodar o modelo que reconhece imagens de IA neste computador."
+          url: "oculto.html", reasons: ["WORKERS"], justification: "Rodar neste computador os modelos que reconhecem o que esconder."
         }).finally(() => { abrindo = null; });
         await abrindo;
       }
@@ -51,21 +49,31 @@ async function motor(pedido) {
 }
 
 const andamento = new Map(); // a mesma imagem pedida por duas abas é analisada uma vez só
-async function ver({ url, maior, base64 }) {
+// O que ainda falta analisar, entre o que os filtros ligados precisam. Lista vazia em "c" ou "r": parou na triagem.
+const falta = (g, quer) => !g ? quer : g.p ? [] : quer.filter((q) => ({ ia: !g.m && g.a === undefined, corpo: !g.c, violencia: !g.c?.length, roupa: !g.r })[q]);
+const juntar = (g) => ({ a: g.a, b: g.b, meta: g.m, c: g.c, r: g.r, pequena: !!g.p });
+async function ver({ url, maior, base64, quer }) {
   await pronto;
   const k = chave(url), manual = marcas[k];
   if (manual) return { manual };
-  const g = memoria.get(k);
-  if (g) return { a: g.a, b: g.b, meta: g.m, pequena: !!g.p };
-  if (!andamento.has(k)) andamento.set(k, motor({ url, maior, base64 }).then((r) => {
+  const f = falta(memoria.get(k), quer), kq = k + f;
+  if (!f.length) return juntar(memoria.get(k));
+  if (!andamento.has(kq)) andamento.set(kq, motor({ url, maior, base64, quer: f }).then((r) => {
     if (!r.erro) {
-      memoria.set(k, r.meta ? { m: r.meta } : r.pequena ? { p: 1 } : { a: r.a, b: r.b });
+      const g = { ...memoria.get(k) };
+      if (r.pequena) g.p = 1;
+      if (r.meta) g.m = r.meta;
+      if (r.c) g.c = r.c;
+      if (r.r) g.r = r.r;
+      if (r.a !== undefined) { g.a = r.a; g.b = r.b; }
+      memoria.set(k, g);
       if (memoria.size > LIMITE) for (const v of memoria.keys()) { memoria.delete(v); if (memoria.size <= LIMITE * 0.9) break; }
       salvar();
+      return juntar(g);
     }
     return r;
-  }).finally(() => andamento.delete(k)));
-  return andamento.get(k);
+  }).finally(() => andamento.delete(kq)));
+  return andamento.get(kq);
 }
 
 async function escondeu(url) {
@@ -108,10 +116,9 @@ chrome.action.setBadgeTextColor?.({ color: "#f5c518" });
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "ia", title: "É IA: esconder esta imagem", contexts: ["image"] });
-    chrome.contextMenus.create({ id: "real", title: "Não é IA: sempre mostrar", contexts: ["image"] });
+    chrome.contextMenus.create({ id: "ia", title: "Esconder esta imagem", contexts: ["image"] });
+    chrome.contextMenus.create({ id: "real", title: "Sempre mostrar esta imagem", contexts: ["image"] });
   });
-  chrome.storage.local.get("ajustes").then((g) => chrome.storage.local.set({ ajustes: { ...PADRAO, ...g.ajustes } }));
 });
 chrome.contextMenus.onClicked.addListener(async (i, aba) => {
   if (!i.srcUrl || !aba) return;
