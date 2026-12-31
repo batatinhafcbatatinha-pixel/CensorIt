@@ -14,7 +14,7 @@ function firefox(m) {
     browser_specific_settings: { gecko: { id: "peneira@batatinhafcbatatinha-pixel.github.io", strict_min_version: "128.0", data_collection_permissions: { required: ["none"] } } } };
 }
 for (const [nome, manifesto] of [["chrome", base], ["firefox", firefox(base)]]) {
-  const p = join(dist, nome), zip = join(dist, `peneira-${nome}-${base.version}.zip`);
+  const p = join(dist, nome), zip = join(dist, `censored-${nome}-${base.version}.zip`);
   cpSync(join(raiz, "ext"), p, { recursive: true });
   writeFileSync(join(p, "manifest.json"), JSON.stringify(manifesto, null, 2));
   // Os nomes um a um: com "." viram "./manifest.json", e o Firefox recusa o pacote.

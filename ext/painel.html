@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
-<title>Peneira</title>
+<title>Censored</title>
 <link rel="stylesheet" href="painel.css">
 <header>
-  <canvas id="furos" width="640" height="144" aria-hidden="true"></canvas>
+  <h1>Censored</h1>
+  <button id="ligado" aria-pressed="true"></button>
 </header>
 <main>
   <dl>
@@ -12,26 +13,39 @@
     <div><dd id="total">0</dd><dt>desde que você instalou</dt></div>
   </dl>
   <p id="aviso" aria-live="polite"></p>
-  <button id="permitir" class="cheio" hidden>Permitir que a Peneira veja as páginas</button>
-  <button id="ligado" class="cheio" aria-pressed="true"></button>
-  <label class="linha" id="linhaSite"><span>Ligada em <b id="site"></b></span><input type="checkbox" role="switch" id="noSite"></label>
-  <fieldset>
-    <legend>Rigor</legend>
+  <button id="permitir" hidden>Permitir que o Censored veja as páginas</button>
+  <div id="filtros" role="group" aria-label="O que esconder">
+    <label class="linha"><span>Imagens feitas por IA</span><input type="checkbox" role="switch" data-filtro="ia"></label>
+    <table>
+      <tr><td></td><th scope="col">Todos</th><th scope="col">Mulher</th><th scope="col">Homem</th></tr>
+      <tr><th scope="row">Nudez</th>
+        <td><input type="checkbox" role="switch" data-filtro="nudez" aria-label="Nudez, todos"></td>
+        <td><input type="checkbox" role="switch" data-filtro="nudezM" aria-label="Nudez, mulher"></td>
+        <td><input type="checkbox" role="switch" data-filtro="nudezH" aria-label="Nudez, homem"></td></tr>
+      <tr><th scope="row">Roupa íntima</th>
+        <td><input type="checkbox" role="switch" data-filtro="intima" aria-label="Roupa íntima, todos"></td>
+        <td><input type="checkbox" role="switch" data-filtro="intimaM" aria-label="Roupa íntima, mulher"></td>
+        <td><input type="checkbox" role="switch" data-filtro="intimaH" aria-label="Roupa íntima, homem"></td></tr>
+    </table>
+    <label class="linha"><span>Violência, sangue e armas</span><input type="checkbox" role="switch" data-filtro="violencia"></label>
+  </div>
+  <fieldset id="campoNivel">
+    <legend>Rigor com imagens de IA</legend>
     <div class="opcoes" id="nivel">
-      <label><input type="radio" name="nivel" value="cauteloso"><span>Cauteloso</span></label>
-      <label><input type="radio" name="nivel" value="equilibrado"><span>Equilibrado</span></label>
-      <label><input type="radio" name="nivel" value="maximo"><span>Máximo</span></label>
+      <label title="Só esconde quando há muita certeza. Deixa passar mais."><input type="radio" name="nivel" value="cauteloso"><span>Cauteloso</span></label>
+      <label title="Pega a maioria e erra pouco com foto real."><input type="radio" name="nivel" value="equilibrado"><span>Equilibrado</span></label>
+      <label title="Pega o máximo. Esconde mais fotos reais."><input type="radio" name="nivel" value="maximo"><span>Máximo</span></label>
     </div>
-    <p id="explica"></p>
   </fieldset>
   <fieldset>
-    <legend>Imagem de IA</legend>
+    <legend>O que fazer com a imagem</legend>
     <div class="opcoes" id="modo">
       <label><input type="radio" name="modo" value="sumir"><span>Tirar da página</span></label>
       <label><input type="radio" name="modo" value="cobrir"><span>Cobrir</span></label>
     </div>
   </fieldset>
   <label class="linha"><span>Borrar até analisar</span><input type="checkbox" role="switch" id="borrar"></label>
+  <label class="linha" id="linhaSite"><span>Ligado em <b id="site"></b></span><input type="checkbox" role="switch" id="noSite"></label>
 </main>
 <script src="regras.js"></script>
 <script src="painel.js"></script>
