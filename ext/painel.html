@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html>
 <meta charset="utf-8">
 <title>Censored</title>
 <link rel="stylesheet" href="painel.css">
@@ -9,43 +9,43 @@
 </header>
 <main>
   <dl>
-    <div><dd id="pagina">0</dd><dt>escondidas nesta página</dt></div>
-    <div><dd id="total">0</dd><dt>desde que você instalou</dt></div>
+    <div><dd id="pagina">0</dd><dt data-t="nestaPagina"></dt></div>
+    <div><dd id="total">0</dd><dt data-t="desdeInstalou"></dt></div>
   </dl>
   <p id="aviso" aria-live="polite"></p>
-  <button id="permitir" hidden>Permitir que o Censored veja as páginas</button>
-  <div id="filtros" role="group" aria-label="O que esconder">
-    <label class="linha"><span>Imagens feitas por IA</span><input type="checkbox" role="switch" data-filtro="ia"></label>
+  <button id="permitir" hidden data-t="permitir"></button>
+  <div id="filtros" role="group" data-rotulo="oQueEsconder">
+    <label class="linha"><span data-t="imagensIA"></span><input type="checkbox" role="switch" data-filtro="ia"></label>
     <table>
-      <tr><td></td><th scope="col">Todos</th><th scope="col">Mulher</th><th scope="col">Homem</th></tr>
-      <tr><th scope="row">Nudez</th>
-        <td><input type="checkbox" role="switch" data-filtro="nudez" aria-label="Nudez, todos"></td>
-        <td><input type="checkbox" role="switch" data-filtro="nudezM" aria-label="Nudez, mulher"></td>
-        <td><input type="checkbox" role="switch" data-filtro="nudezH" aria-label="Nudez, homem"></td></tr>
-      <tr><th scope="row">Roupa íntima</th>
-        <td><input type="checkbox" role="switch" data-filtro="intima" aria-label="Roupa íntima, todos"></td>
-        <td><input type="checkbox" role="switch" data-filtro="intimaM" aria-label="Roupa íntima, mulher"></td>
-        <td><input type="checkbox" role="switch" data-filtro="intimaH" aria-label="Roupa íntima, homem"></td></tr>
+      <tr><td></td><th scope="col" data-t="todos"></th><th scope="col" data-t="mulher"></th><th scope="col" data-t="homem"></th></tr>
+      <tr><th scope="row" data-t="nudez"></th>
+        <td><input type="checkbox" role="switch" data-filtro="nudez" data-rotulo="nudezTodos"></td>
+        <td><input type="checkbox" role="switch" data-filtro="nudezM" data-rotulo="nudezMulher"></td>
+        <td><input type="checkbox" role="switch" data-filtro="nudezH" data-rotulo="nudezHomem"></td></tr>
+      <tr><th scope="row" data-t="intima"></th>
+        <td><input type="checkbox" role="switch" data-filtro="intima" data-rotulo="intimaTodos"></td>
+        <td><input type="checkbox" role="switch" data-filtro="intimaM" data-rotulo="intimaMulher"></td>
+        <td><input type="checkbox" role="switch" data-filtro="intimaH" data-rotulo="intimaHomem"></td></tr>
     </table>
-    <label class="linha"><span>Violência, sangue e armas</span><input type="checkbox" role="switch" data-filtro="violencia"></label>
+    <label class="linha"><span data-t="violencia"></span><input type="checkbox" role="switch" data-filtro="violencia"></label>
   </div>
   <fieldset id="campoNivel">
-    <legend>Rigor com imagens de IA</legend>
+    <legend data-t="rigor"></legend>
     <div class="opcoes" id="nivel">
-      <label title="Só esconde quando há muita certeza. Deixa passar mais."><input type="radio" name="nivel" value="cauteloso"><span>Cauteloso</span></label>
-      <label title="Pega a maioria e erra pouco com foto real."><input type="radio" name="nivel" value="equilibrado"><span>Equilibrado</span></label>
-      <label title="Pega o máximo. Esconde mais fotos reais."><input type="radio" name="nivel" value="maximo"><span>Máximo</span></label>
+      <label data-dica="cautelosoDica"><input type="radio" name="nivel" value="cauteloso"><span data-t="cauteloso"></span></label>
+      <label data-dica="equilibradoDica"><input type="radio" name="nivel" value="equilibrado"><span data-t="equilibrado"></span></label>
+      <label data-dica="maximoDica"><input type="radio" name="nivel" value="maximo"><span data-t="maximo"></span></label>
     </div>
   </fieldset>
   <fieldset>
-    <legend>O que fazer com a imagem</legend>
+    <legend data-t="oQueFazer"></legend>
     <div class="opcoes" id="modo">
-      <label><input type="radio" name="modo" value="sumir"><span>Tirar da página</span></label>
-      <label><input type="radio" name="modo" value="cobrir"><span>Cobrir</span></label>
+      <label><input type="radio" name="modo" value="sumir"><span data-t="tirar"></span></label>
+      <label><input type="radio" name="modo" value="cobrir"><span data-t="cobrir"></span></label>
     </div>
   </fieldset>
-  <label class="linha"><span>Borrar até analisar</span><input type="checkbox" role="switch" id="borrar"></label>
-  <label class="linha" id="linhaSite"><span>Ligado em <b id="site"></b></span><input type="checkbox" role="switch" id="noSite"></label>
+  <label class="linha"><span data-t="borrar"></span><input type="checkbox" role="switch" id="borrar"></label>
+  <label class="linha" id="linhaSite"><span><span data-t="ligadoEm"></span> <b id="site"></b></span><input type="checkbox" role="switch" id="noSite"></label>
 </main>
 <script src="regras.js"></script>
 <script src="painel.js"></script>

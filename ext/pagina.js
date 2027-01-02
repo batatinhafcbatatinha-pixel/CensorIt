@@ -3,6 +3,7 @@
   if (globalThis.__peneira) return;
   globalThis.__peneira = true;
   const { PADRAO, decidir, precisa, maior, POSTAGEM } = globalThis.PeneiraRegras;
+  const t = chrome.i18n.getMessage;
   const MENOR = 90, AO_MESMO_TEMPO = 2, ATR = "data-peneira";
   const dados = new Map();   // elemento -> { url, texto, r, visivel, estado }
   const raizes = new Set();
@@ -218,8 +219,9 @@
     if (!el) { if (caixa) caixa.style.display = "none"; return; }
     if (!caixa?.isConnected) criarBotao();
     const d = dados.get(el), q = el.getBoundingClientRect();
-    botao.textContent = "Mostrar";
-    botao.title = `Escondida pelo Censored (${d?.v?.motivo || "modelo"})`;
+    botao.textContent = t("mostrar");
+    // Resultado guardado por uma versão antiga traz o nome da assinatura por extenso, e não a chave.
+    botao.title = t("escondidaPor", t("motivo_" + d?.v?.motivo, String(d?.v?.certeza)) || t("motivo_assinatura"));
     caixa.style.left = Math.max(4, q.left + 8) + "px"; caixa.style.top = Math.max(4, q.top + 8) + "px"; caixa.style.display = "block";
   }, { passive: true });
   addEventListener("scroll", () => { if (caixa) caixa.style.display = "none"; alvoAtual = null; }, { passive: true, capture: true });

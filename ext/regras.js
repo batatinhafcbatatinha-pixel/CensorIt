@@ -82,23 +82,24 @@ globalThis.PeneiraRegras = (() => {
     const n = (aj.nudez || aj.nudezM || aj.nudezH) && verNudez(r.c);
     if (n && (aj.nudez || (aj.nudezM && n.m) || (aj.nudezH && n.h))) return "nudez";
     const i = (aj.intima || aj.intimaM || aj.intimaH) && verIntima(r.r);
-    if (i && (aj.intima || (aj.intimaM && i.m) || (aj.intimaH && i.h))) return "roupa íntima";
-    return aj.violencia && verViolencia(r.c) ? "violência" : null;
+    if (i && (aj.intima || (aj.intimaM && i.m) || (aj.intimaH && i.h))) return "intima";
+    return aj.violencia && verViolencia(r.c) ? "violencia" : null;
   }
 
+  // O motivo é uma chave de ext/_locales ("motivo_" + chave), traduzida só na hora de mostrar.
   function decidir({ a, b, c, r, meta, manual, texto, url }, aj) {
-    if (manual === "real") return { esconder: false, motivo: "você marcou" };
-    if (manual === "ia") return { esconder: true, motivo: "você marcou" };
+    if (manual === "real") return { esconder: false, motivo: "marcou" };
+    if (manual === "ia") return { esconder: true, motivo: "marcou" };
     const motivo = corpo({ c, r }, aj);
     if (motivo) return { esconder: true, motivo };
     if (!aj.ia) return { esconder: false, motivo: "filtros" };
     const { nivel } = aj;
     if (meta) return { esconder: true, motivo: meta };
-    if (url && ORIGEM.test(url)) return { esconder: true, motivo: "veio de um gerador" };
+    if (url && ORIGEM.test(url)) return { esconder: true, motivo: "gerador" };
     if (typeof a !== "number") return { esconder: false, motivo: "sem análise" };
     const corte = NIVEIS[nivel] ?? NIVEIS.equilibrado, n = nota(a, b);
-    if (n >= corte) return { esconder: true, motivo: `modelo, ${Math.floor(n * 100)}%` };
-    if (texto && TEXTO.test(texto) && n >= Math.min(corte, COM_TEXTO)) return { esconder: true, motivo: "texto e modelo" };
+    if (n >= corte) return { esconder: true, motivo: "modelo", certeza: Math.floor(n * 100) };
+    if (texto && TEXTO.test(texto) && n >= Math.min(corte, COM_TEXTO)) return { esconder: true, motivo: "texto" };
     return { esconder: false, motivo: "modelo" };
   }
 

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import "../ext/regras.js";
 import { lerMetadados } from "../ext/metadados.js";
 import { preparar, prepararReforco, prepararCorpo, prepararRoupa, LADO, LADO_REFORCO, LADO_CORPO, LADO_ROUPA } from "../ext/imagem.js";
@@ -123,4 +124,23 @@ test("entrada das redes do corpo: faixas cinza e intervalo de -1 a 1", () => {
   assert.equal(t.length, 3 * n * n);
   assert.ok(Math.abs(t[0]) < 0.01 && Math.abs(t[(n >> 1) * n + 5] - 1) < 1e-3);
   assert.ok(prepararRoupa(px, w, h).every((v) => Math.abs(v - 1) < 1e-3));
+});
+
+// ---- idiomas ----
+test("português e inglês têm os mesmos textos, e todo texto usado existe", () => {
+  const ler = (f) => readFileSync(new URL("../ext/" + f, import.meta.url), "utf8");
+  const [pt, en] = ["pt_BR", "en"].map((l) => JSON.parse(ler(`_locales/${l}/messages.json`)));
+  assert.deepEqual(Object.keys(pt), Object.keys(en));
+  for (const k in pt) assert.deepEqual(pt[k].message.match(/\$\d/g), en[k].message.match(/\$\d/g), k);
+  const usados = [
+    ...[...ler("painel.html").matchAll(/data-(?:t|dica|rotulo)="(\w+)"/g)],
+    ...["painel.js", "pagina.js", "fundo.js"].flatMap((f) => [...ler(f).matchAll(/\b(?:t|getMessage)\("(\w+)"[,)]/g)]),
+    ...ler("manifest.json").matchAll(/__MSG_(\w+)__/g)
+  ].map((m) => m[1]);
+  assert.ok(usados.length > 40);
+  for (const k of usados) assert.ok(en[k], k);
+  for (const b of ["trainedAlgorithmicMedia", "Steps: 30, Sampler", '"class_type": "KSampler', "Made with Google AI", "NovelAI", "Job ID: 01234567-0123-0123-0123-0123456789ab"])
+    assert.ok(en["motivo_" + lerMetadados(buf(b))], b);
+  const r = [{ manual: "ia" }, { c: mulher }, { c: corpo({ sangue: 1 }) }, { url: "https://cdn.midjourney.com/a.png" }, { a: 9 }, { a: 0, b: 0, texto: "#aiart" }];
+  for (const x of r) { const d = decidirTudo(x, { ...PADRAO, nudez: true, violencia: true }); assert.ok(d.esconder && en["motivo_" + d.motivo], d.motivo); }
 });

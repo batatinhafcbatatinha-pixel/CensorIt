@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Censored: esconde o que você não quer ver",
+  "default_locale": "en",
+  "name": "__MSG_nome__",
   "short_name": "Censored",
   "version": "2.0.0",
-  "description": "Esconde imagens de IA, nudez, roupa íntima, violência e armas. Você escolhe os filtros. Tudo roda no seu computador.",
+  "description": "__MSG_descricao__",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "unlimitedStorage", "offscreen", "contextMenus"],
   "host_permissions": ["<all_urls>"],

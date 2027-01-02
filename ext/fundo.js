@@ -114,12 +114,14 @@ chrome.tabs.onRemoved.addListener((id) => contas.delete(id));
 chrome.action.setBadgeBackgroundColor({ color: "#1d1d1b" });
 chrome.action.setBadgeTextColor?.({ color: "#f5c518" });
 
-chrome.runtime.onInstalled.addListener(() => {
+function criarMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "ia", title: "Esconder esta imagem", contexts: ["image"] });
-    chrome.contextMenus.create({ id: "real", title: "Sempre mostrar esta imagem", contexts: ["image"] });
+    chrome.contextMenus.create({ id: "ia", title: chrome.i18n.getMessage("menuEsconder"), contexts: ["image"] });
+    chrome.contextMenus.create({ id: "real", title: chrome.i18n.getMessage("menuMostrar"), contexts: ["image"] });
   });
-});
+}
+chrome.runtime.onInstalled.addListener(criarMenus);
+chrome.runtime.onStartup.addListener(criarMenus); // o idioma do navegador pode ter mudado
 chrome.contextMenus.onClicked.addListener(async (i, aba) => {
   if (!i.srcUrl || !aba) return;
   await marcar(i.srcUrl, i.menuItemId);

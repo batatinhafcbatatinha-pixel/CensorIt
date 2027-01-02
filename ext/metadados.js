@@ -1,12 +1,12 @@
-// Procura no arquivo as marcas que os próprios geradores deixam.
+// Procura no arquivo as marcas que os próprios geradores deixam. Cada nome é uma chave de motivo em ext/_locales.
 const MARCAS = [
   // IPTC/C2PA. "compositeWithTrainedAlgorithmicMedia" (retoque com IA) fica de fora: o "T" maiúsculo não casa.
-  [/trainedAlgorithmicMedia/, "assinatura de IA no arquivo"],
-  [/Steps: \d+, (Sampler|Schedule|CFG)/, "dados do Stable Diffusion"],
-  [/"class_type"\s*:\s*"(KSampler|SamplerCustom|CLIPTextEncode)/, "dados do ComfyUI"],
-  [/Made with Google AI/, "assinatura do Google"],
-  [/NovelAI/, "dados do NovelAI"],
-  [/Job ID: [0-9a-f]{8}-[0-9a-f-]{27}/, "dados do Midjourney"]
+  [/trainedAlgorithmicMedia/, "assinatura"],
+  [/Steps: \d+, (Sampler|Schedule|CFG)/, "sd"],
+  [/"class_type"\s*:\s*"(KSampler|SamplerCustom|CLIPTextEncode)/, "comfy"],
+  [/Made with Google AI/, "google"],
+  [/NovelAI/, "novelai"],
+  [/Job ID: [0-9a-f]{8}-[0-9a-f-]{27}/, "midjourney"]
 ];
 const PONTA = 512 * 1024;
 

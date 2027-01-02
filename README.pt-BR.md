@@ -2,7 +2,7 @@
 
 # Censored
 
-Extensão de navegador que esconde o que você não quer ver: imagens feitas por IA, nudez, roupa íntima e violência. Você liga só os filtros que quiser. Tudo roda no seu computador: grátis, sem conta, sem servidor, e nenhuma imagem sai daí.
+Extensão de navegador que esconde o que você não quer ver: imagens feitas por IA, nudez, roupa íntima e violência. Você liga só os filtros que quiser. Tudo roda no seu computador: grátis, sem conta, sem servidor, e nenhuma imagem sai daí. Fica em português quando o navegador está em português do Brasil, e em inglês nos outros casos.
 
 ![O painel do Censored: de fábrica, com filtros ligados e desativado](imagens/painel.png)
 
@@ -42,7 +42,7 @@ Cada filtro ligado soma tempo e memória; desligado, não gasta nada. Nudez e ro
 
 ## Desenvolver
 
-Não precisa compilar: `ext` é a extensão. `node --test testes/unidade.test.mjs` roda os testes de unidade. Os de navegador ficam em `testes`, e `node ferramentas/empacotar.mjs` gera os pacotes.
+Não precisa compilar: `ext` é a extensão. `node --test testes/unidade.test.mjs` roda os testes de unidade. Os de navegador ficam em `testes`, e `node ferramentas/empacotar.mjs` gera os pacotes. Os textos ficam em `ext/_locales`.
 
 ## Licença
 
